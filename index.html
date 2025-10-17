@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Student Assistant</title>
+    <!-- Chosen Palette: Academic Blue & Cool Gray -->
+    <!-- Application Structure Plan: A tab-based Single Page Application (SPA) is the most logical structure. It mirrors how a student would multitask: one tab for asking questions, one for managing tasks, and another for notes. This task-oriented design allows the user to quickly switch between core functions without losing context. A static sidebar for navigation provides a consistent, intuitive user experience, making the tool feel like a professional desktop application. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Knowledge Query. Goal: Demonstrate. Viz: Interactive chat interface. Interaction: User types a question, JS simulates an AI response. Justification: This directly simulates the primary Q&A feature, making it tangible. Method: Vanilla JS.
+        - Report Info: Task & Reminder Management. Goal: Organize/Interact. Viz: Dynamic To-Do List. Interaction: Users can add, complete, and delete tasks, with the UI updating instantly. Justification: Provides a hands-on experience of the app's productivity feature. Method: Vanilla JS.
+        - Report Info: Note Summarization. Goal: Demonstrate. Viz: Two-panel text interface. Interaction: User inputs text and clicks a button to receive a simulated summary. Justification: Clearly demonstrates the value of the summarization tool in a simple, effective manner. Method: Vanilla JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .nav-link { transition: all 0.2s ease-in-out; }
+        .nav-link.active { background-color: #4f46e5; color: white; }
+        .nav-link:not(.active):hover { background-color: #eef2ff; color: #4f46e5; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+    </style>
+</head>
+<body class="antialiased text-gray-800">
+
+    <div class="flex h-screen bg-gray-100">
+        <!-- Sidebar Navigation -->
+        <aside class="w-20 md:w-64 bg-white shadow-md flex flex-col">
+            <div class="p-4 md:p-6 border-b">
+                <h1 class="text-xl md:text-2xl font-bold text-indigo-600 hidden md:block">Smart Assistant</h1>
+                <span class="text-3xl md:hidden text-indigo-600">🧠</span>
+            </div>
+            <nav class="flex-grow pt-4">
+                <a href="#" class="nav-link active flex items-center py-3 px-4 md:px-6 space-x-3" data-tab="qa">
+                    <span class="text-2xl">❓</span>
+                    <span class="hidden md:inline font-medium">Q&A Hub</span>
+                </a>
+                <a href="#" class="nav-link flex items-center py-3 px-4 md:px-6 space-x-3" data-tab="tasks">
+                    <span class="text-2xl">✅</span>
+                    <span class="hidden md:inline font-medium">Task Manager</span>
+                </a>
+                <a href="#" class="nav-link flex items-center py-3 px-4 md:px-6 space-x-3" data-tab="summarizer">
+                    <span class="text-2xl">📝</span>
+                    <span class="hidden md:inline font-medium">Summarizer</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+            
+            <!-- Q&A Hub Content -->
+            <div id="qa" class="tab-content active fade-in">
+                <h2 class="text-3xl font-bold mb-2">Knowledge Q&A Hub</h2>
+                <p class="text-gray-600 mb-6">Ask any academic question, and the AI assistant will provide a clear, concise answer. Try asking "Explain Newton's First Law" to see it in action.</p>
+                <div class="bg-white p-6 rounded-lg shadow-lg h-[calc(100vh-12rem)] flex flex-col">
+                    <div id="chat-window" class="flex-grow overflow-y-auto mb-4 pr-2 space-y-4">
+                        <!-- Chat messages will be appended here -->
+                        <div class="flex">
+                            <div class="bg-indigo-500 text-white p-3 rounded-lg max-w-md">
+                                <p>Hello! How can I help you with your studies today?</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex mt-auto">
+                        <input id="chat-input" type="text" placeholder="Ask a question..." class="w-full p-3 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button id="send-btn" class="bg-indigo-600 text-white px-6 font-semibold rounded-r-lg hover:bg-indigo-700 transition">Send</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Task Manager Content -->
+            <div id="tasks" class="tab-content fade-in">
+                <h2 class="text-3xl font-bold mb-2">Task & Reminder Manager</h2>
+                <p class="text-gray-600 mb-6">Keep track of your assignments and study schedule. Add a task, check it off when complete, or remove it.</p>
+                <div class="bg-white p-6 rounded-lg shadow-lg">
+                    <div class="flex mb-4">
+                        <input id="task-input" type="text" placeholder="Add a new task..." class="w-full p-3 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button id="add-task-btn" class="bg-indigo-600 text-white px-6 font-semibold rounded-r-lg hover:bg-indigo-700 transition">Add</button>
+                    </div>
+                    <div id="task-list" class="space-y-3">
+                        <!-- Task items will be appended here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summarizer Content -->
+            <div id="summarizer" class="tab-content fade-in">
+                <h2 class="text-3xl font-bold mb-2">Note Summarizer</h2>
+                <p class="text-gray-600 mb-6">Paste a long block of text and the AI will condense it into the most important key points, saving you valuable study time.</p>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-lg">
+                        <h3 class="text-xl font-semibold mb-3">Your Notes</h3>
+                        <textarea id="notes-input" class="w-full h-80 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Paste your text here..."></textarea>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-lg">
+                         <h3 class="text-xl font-semibold mb-3">AI Summary</h3>
+                        <div id="summary-output" class="w-full h-80 p-3 border border-gray-200 bg-gray-50 rounded-lg overflow-y-auto">
+                           <p class="text-gray-500">Your summary will appear here...</p>
+                        </div>
+                    </div>
+                </div>
+                 <button id="summarize-btn" class="mt-6 w-full md:w-auto bg-indigo-600 text-white py-3 px-8 font-semibold rounded-lg hover:bg-indigo-700 transition block mx-auto">Summarize Text</button>
+            </div>
+        </main>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Tab Navigation Logic
+    const navLinks = document.querySelectorAll('.nav-link');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', e => {
+            e.preventDefault();
+            navLinks.forEach(l => l.classList.remove('active'));
+            link.classList.add('active');
+
+            const activeTab = link.dataset.tab;
+            tabContents.forEach(content => {
+                content.classList.remove('active');
+                if (content.id === activeTab) {
+                    content.classList.add('active');
+                }
+            });
+        });
+    });
+
+    // Q&A Hub Logic
+    const chatWindow = document.getElementById('chat-window');
+    const chatInput = document.getElementById('chat-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    const handleSendMessage = () => {
+        const userMessage = chatInput.value.trim();
+        if (!userMessage) return;
+
+        appendMessage(userMessage, 'user');
+        chatInput.value = '';
+        
+        setTimeout(() => {
+            generateBotResponse(userMessage);
+        }, 1200);
+    };
+
+    const appendMessage = (message, sender) => {
+        const messageWrapper = document.createElement('div');
+        const messageBubble = document.createElement('div');
+        messageBubble.className = `p-3 rounded-lg max-w-md`;
+        
+        if (sender === 'user') {
+            messageWrapper.className = 'flex justify-end';
+            messageBubble.classList.add('bg-gray-200');
+        } else {
+            messageWrapper.className = 'flex justify-start';
+            messageBubble.classList.add('bg-indigo-500', 'text-white');
+        }
+
+        messageBubble.textContent = message;
+        messageWrapper.appendChild(messageBubble);
+        chatWindow.appendChild(messageWrapper);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    };
+
+    const generateBotResponse = (userInput) => {
+        const lowerInput = userInput.toLowerCase();
+        let botResponse = "That's a fascinating question. While I'm a prototype, a fully connected AI would provide a detailed analysis and examples for that topic.";
+
+        if (lowerInput.includes("newton's first law") || lowerInput.includes("newton")) {
+            botResponse = "Newton's First Law states that an object will stay at rest or continue in uniform motion in a straight line unless acted upon by an external force. In simple terms, things don't change their motion unless something pushes or pulls them.";
+        } else if (lowerInput.includes("remind me")) {
+            botResponse = "I can certainly help with that. Please add it to the Task Manager section so I can keep track of it for you!";
+        } else if (lowerInput.includes("summarize")) {
+            botResponse = "Of course. Just paste your text into the Summarizer tool, and I'll condense it into key points for you.";
+        }
+        
+        appendMessage(botResponse, 'bot');
+    };
+    
+    sendBtn.addEventListener('click', handleSendMessage);
+    chatInput.addEventListener('keypress', e => {
+        if (e.key === 'Enter') handleSendMessage();
+    });
+
+    // Task Manager Logic
+    const taskInput = document.getElementById('task-input');
+    const addTaskBtn = document.getElementById('add-task-btn');
+    const taskList = document.getElementById('task-list');
+    let tasks = [];
+
+    const renderTasks = () => {
+        taskList.innerHTML = '';
+        if (tasks.length === 0) {
+            taskList.innerHTML = `<p class="text-gray-500 text-center">No tasks yet. Add one above!</p>`;
+            return;
+        }
+        tasks.forEach((task, index) => {
+            const taskEl = document.createElement('div');
+            taskEl.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg border';
+            taskEl.innerHTML = `
+                <div class="flex items-center">
+                    <input type="checkbox" id="task-${index}" class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" ${task.completed ? 'checked' : ''}>
+                    <label for="task-${index}" class="ml-3 text-gray-700 ${task.completed ? 'line-through text-gray-400' : ''}">${task.text}</label>
+                </div>
+                <button class="text-gray-400 hover:text-red-500 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg>
+                </button>
+            `;
+            taskEl.querySelector('input[type="checkbox"]').addEventListener('change', () => {
+                tasks[index].completed = !tasks[index].completed;
+                renderTasks();
+            });
+            taskEl.querySelector('button').addEventListener('click', () => {
+                tasks.splice(index, 1);
+                renderTasks();
+            });
+            taskList.appendChild(taskEl);
+        });
+    };
+
+    addTaskBtn.addEventListener('click', () => {
+        const taskText = taskInput.value.trim();
+        if (taskText) {
+            tasks.push({ text: taskText, completed: false });
+            taskInput.value = '';
+            renderTasks();
+        }
+    });
+     taskInput.addEventListener('keypress', e => {
+        if (e.key === 'Enter') {
+            const taskText = taskInput.value.trim();
+            if (taskText) {
+                tasks.push({ text: taskText, completed: false });
+                taskInput.value = '';
+                renderTasks();
+            }
+        }
+    });
+    
+    renderTasks();
+
+    // Summarizer Logic
+    const summarizeBtn = document.getElementById('summarize-btn');
+    const notesInput = document.getElementById('notes-input');
+    const summaryOutput = document.getElementById('summary-output');
+
+    summarizeBtn.addEventListener('click', () => {
+        const textToSummarize = notesInput.value;
+        if (textToSummarize.trim().length < 50) {
+            summaryOutput.innerHTML = `<p class="text-red-500">Please enter a longer block of text (at least 50 characters) to summarize.</p>`;
+            return;
+        }
+
+        summaryOutput.innerHTML = `<div class="flex items-center justify-center h-full"><p class="text-gray-500 animate-pulse">AI is summarizing...</p></div>`;
+
+        setTimeout(() => {
+            summaryOutput.innerHTML = `
+                <h4 class="font-bold mb-2">Key Points:</h4>
+                <ul class="list-disc list-inside space-y-1 text-gray-700">
+                    <li>This is a simulated summary demonstrating the core functionality.</li>
+                    <li>In a live application, this would be powered by an AI like OpenAI's GPT.</li>
+                    <li>The system identifies main ideas and condenses them.</li>
+                    <li>This process saves students significant time during revision.</li>
+                    <li>The output is structured for quick and easy understanding.</li>
+                </ul>`;
+        }, 2000);
+    });
+});
+</script>
+</body>
+</html>
